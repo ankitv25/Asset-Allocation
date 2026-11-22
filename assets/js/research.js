@@ -361,7 +361,7 @@
   const PIPES = [
     { name: "Macro Regime Score", what: "Regime, composite and indicators; new month after core PCE (late M+1)", cron: [["daily", "14:30"]],
       repo: "Macro-Regime-Score", wf: "mrs-full-refresh.yml", feed: "/Macro-Regime-Score/data/metadata.json",
-      read: (j) => ({ date: j.generated_at.slice(0, 10), detail: `data through ${fmtD(j.data_through)}`, maxAge: 2 }) },
+      read: (j) => ({ date: j.generated_at.slice(0, 10), detail: `data through ${fmtD(j.data_through)} · publishes only when the data change`, maxAge: 6 }) },
     { name: "Multi-asset dashboard", what: "Five-fund NAV, books, risk, attribution, style boxes", cron: [["Mon/Wed/Fri", "11:00"]],
       repo: "Summer_Investment_Platform", wf: "scheduled-refresh.yml", priv: true, feed: "data/live_nav.js",
       read: (t) => { const m = /"asof":"(\d{4}-\d{2}-\d{2})"/.exec(t); return { date: m[1], detail: "NAV priced to the last completed close", maxAge: 4 }; } },
