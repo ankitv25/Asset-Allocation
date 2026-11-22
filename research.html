@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Investment Research — Multi-Asset Portfolio</title>
+<link rel="stylesheet" href="assets/css/style.css" />
+<script src="assets/vendor/plotly.min.js"></script>
+</head>
+<body class="app ui-modern rs-page">
+
+<header class="appbar">
+  <div class="brand">MULTI&#8209;ASSET<span>PORTFOLIO</span></div>
+  <button class="navtoggle" aria-label="Toggle navigation"><span class="bars"><span></span></span>Menu</button>
+  <nav class="appnav">
+    <a href="index.html">Overview</a>
+    <a href="live.html">Live NAV</a>
+    <a href="portfolios.html">Portfolios</a>
+    <a href="methodology.html">Methodology v3.8</a>
+    <a href="construction.html">Construction</a>
+    <a href="holdings.html">Holdings</a>
+    <a href="performance.html">Performance</a>
+    <a href="attribution.html">Attribution</a>
+    <a href="risk.html">Risk</a>
+    <a href="stress.html">Stress</a>
+    <a href="montecarlo.html">Monte Carlo</a>
+    <a href="research.html" class="active">Research</a>
+  </nav>
+  <div class="appbar-status" id="appbar-status">Loading…</div>
+</header>
+
+<main class="db">
+
+  <section class="rs-hero">
+    <div class="rs-hero-text">
+      <div class="rs-kicker">Sector equity research · Equity Research Agent v6.1</div>
+      <h1>Investment Research</h1>
+      <p>Single-name research by sector, built by the research agent and published as written. Every call
+        carries its evidence, three valuation lanes and its validation record. This page adds only today's
+        price and where it sits against those lanes.</p>
+    </div>
+    <div class="rs-kpis" id="rs-kpis"></div>
+  </section>
+
+  <nav class="lv-toc rs-toc">
+    <a href="#s-sectors">Sectors</a><a href="#s-notes">Research notes</a>
+    <a href="#s-universe">Coverage universe</a><a href="#s-cadence">Refresh cadence</a>
+  </nav>
+
+  <!-- ============ 01 SECTORS ============ -->
+  <div class="section-head" id="s-sectors"><span class="section-num">01</span>
+    <span class="section-title">Sectors</span>
+    <span class="section-q">How is each covered sector trading, and how much of it is built?</span></div>
+  <section class="grid grid-3 rs-sectors" id="rs-sectors"></section>
+
+  <!-- ============ 02 RESEARCH NOTES ============ -->
+  <div class="section-head" id="s-notes"><span class="section-num">02</span>
+    <span class="section-title">Research notes</span>
+    <span class="section-q">What does the agent conclude, on what evidence, and has the price moved since?</span></div>
+
+  <nav class="rs-switch" id="rs-switch" aria-label="Choose a company"></nav>
+
+  <section class="rs-note" id="rs-note" aria-live="polite">
+    <header class="rs-note-head" id="rs-note-head"></header>
+
+    <section class="grid grid-3-2">
+      <article class="tile tile-feature">
+        <div class="tile-head"><h2>Valuation lanes</h2>
+          <span class="tile-sub">the agent's three lanes, scenarios and the street against today's price</span></div>
+        <div id="rs-field" class="chart" style="height:330px"></div>
+        <p class="read" id="rs-field-read"></p>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><h2>Price since the build</h2>
+          <span class="tile-sub" id="rs-px-sub"></span></div>
+        <div id="rs-px" class="chart" style="height:330px"></div>
+        <p class="read" id="rs-px-read"></p>
+      </article>
+    </section>
+
+    <ol class="rs-steps" id="rs-steps" aria-label="Research pipeline">
+      <li><a href="#n-trend">Trend analysis</a></li><li><a href="#n-drivers">Growth drivers</a></li>
+      <li><a href="#n-comps">Comps</a></li><li><a href="#n-dcf">DCF 10Y</a></li>
+      <li><a href="#n-call">Recommendation &amp; validation</a></li>
+    </ol>
+
+    <h3 class="rs-sub" id="n-trend"><span>A</span>Trend analysis</h3>
+    <section class="grid grid-2">
+      <article class="tile">
+        <div class="tile-head"><h2>Regime narrative</h2><span class="tile-sub">ANALYSIS sheet</span></div>
+        <p class="rs-prose" id="rs-narrative"></p>
+        <div id="rs-hist" class="chart" style="height:220px"></div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><h2>Signal scorecard</h2><span class="tile-sub" id="rs-sig-sub"></span></div>
+        <div id="rs-signals"></div>
+        <p class="read" id="rs-verdict"></p>
+      </article>
+    </section>
+
+    <h3 class="rs-sub" id="n-drivers"><span>B</span>Growth drivers</h3>
+    <section class="grid grid-3-2">
+      <article class="tile">
+        <div class="tile-head"><h2>Evidence ledger</h2>
+          <span class="tile-sub">each row a sourced fact; scores summarise it, risk rows cap it</span></div>
+        <div id="rs-ledger" class="rs-table-wrap"></div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><h2 id="rs-engine-title">Sector engine</h2><span class="tile-sub" id="rs-engine-sub"></span></div>
+        <div id="rs-engine" class="chart" style="height:300px"></div>
+        <p class="read" id="rs-engine-read"></p>
+      </article>
+    </section>
+
+    <h3 class="rs-sub" id="n-comps"><span>C</span>Comps</h3>
+    <section class="grid grid-1">
+      <article class="tile">
+        <div class="tile-head"><h2>Peer comparison</h2><span class="tile-sub">PEER_COMPARISON sheet</span></div>
+        <div id="rs-peers" class="rs-table-wrap"></div>
+        <p class="read" id="rs-peers-note"></p>
+      </article>
+    </section>
+
+    <h3 class="rs-sub" id="n-dcf"><span>D</span>DCF 10Y</h3>
+    <section class="grid grid-2">
+      <article class="tile">
+        <div class="tile-head"><h2>Scenarios</h2><span class="tile-sub" id="rs-scen-sub"></span></div>
+        <div class="rs-scen" id="rs-scen"></div>
+        <div id="rs-sens"></div>
+        <p class="read" id="rs-implied"></p>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><h2>Driver tornado</h2><span class="tile-sub" id="rs-torn-sub"></span></div>
+        <div id="rs-torn" class="chart" style="height:300px"></div>
+        <p class="read" id="rs-torn-read"></p>
+      </article>
+    </section>
+
+    <h3 class="rs-sub" id="n-call"><span>E</span>Recommendation &amp; validation</h3>
+    <section class="grid grid-3-2">
+      <article class="tile">
+        <div class="tile-head"><h2>The call</h2><span class="tile-sub">ALIGNMENT sheet and DECISION_LOG</span></div>
+        <div id="rs-call"></div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><h2>Validation record</h2><span class="tile-sub" id="rs-val-sub"></span></div>
+        <div id="rs-val"></div>
+      </article>
+    </section>
+  </section>
+
+  <!-- ============ 03 UNIVERSE ============ -->
+  <div class="section-head" id="s-universe"><span class="section-num">03</span>
+    <span class="section-title">Coverage universe</span>
+    <span class="section-q">Which names are built, and what is next in the pipeline?</span></div>
+  <section class="grid grid-3" id="rs-universe"></section>
+
+  <!-- ============ 04 CADENCE ============ -->
+  <div class="section-head" id="s-cadence"><span class="section-num">04</span>
+    <span class="section-title">Refresh cadence</span>
+    <span class="section-q">When does each part of the platform refresh, and is it current right now?</span></div>
+  <section class="grid grid-1">
+    <article class="tile">
+      <div class="tile-head"><h2>Every pipeline, its schedule and its live data date</h2>
+        <span class="tile-sub">dates are read live from each published feed when this page opens</span></div>
+      <div id="rs-cadence" class="rs-table-wrap"></div>
+      <p class="read" id="rs-cadence-read"></p>
+    </article>
+  </section>
+
+</main>
+
+<footer class="status" id="status-footer">Loading…</footer>
+<script src="data/equity_research.js"></script>
+<script src="assets/js/research.js"></script>
+</body>
+</html>

@@ -27,6 +27,7 @@ reads, and it degrades gracefully (prints a note) if either is absent.
 /usr/bin/python3 Src/build_portfolios_dashboard_data.py # Portfolios page payload
 /usr/bin/python3 Src/build_portfolio_books_data.py      # the five deep-page payloads
 /usr/bin/python3 Src/pc_fund_live_page.py               # Live NAV page + feed
+/usr/bin/python3 Src/build_equity_research_data.py      # Research page from the equity agent's v6 workbooks
 python3 Src/verify_dashboard.py                         # must pass
 bash Research/Portfolio_Construction/dashboard/deploy_dashboard_public.sh   # owner-run; gated on the above
 ```
@@ -93,6 +94,15 @@ annual fee is charged daily and 10bp per side whenever a fund deals. It prices *
 
 **Dealing rules.** Certain / Endowment / SAA hold policy weights and deal only when a holding drifts
 1pp from target. DAA / Alpha re-read the five engines at each month end, same 1pp band on execution.
+
+### Research page
+
+`research.html` publishes the Equity Research Agent's v6 workbooks (`Research/Equity_Research/DCF/{TICKER}_Valuation_v6.xlsx`)
+as written: trend analysis, growth drivers, comps, the 10-year DCF, the three valuation lanes and the validation record.
+`build_equity_research_data.py` reads each sheet by label, refuses a name whose lanes, scenarios, scorecard or validation
+totals are missing, and adds only today's completed close, the price's position against Lane C and the quarterly-review
+date. A new build appears on the next scheduled refresh once its workbook is saved in `DCF/` and its line is in
+`docs/DECISION_LOG.md`. Section 04 of the page reads every pipeline's live feed when it opens and links to each workflow.
 
 ## Verify (either repo)
 
