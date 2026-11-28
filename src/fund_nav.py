@@ -60,6 +60,14 @@ def to_etf(w):
     return pd.Series(h)
 
 
+def settled_hour(d):
+    """New York hour after which session d's close is final: 17:00, or 14:00 on NYSE half days
+    (the day after Thanksgiving, and 3 Jul / 24 Dec when they fall Monday to Thursday)."""
+    half = (d.month == 11 and d.weekday() == 4 and 22 <= d.day - 1 <= 28) or \
+           ((d.month, d.day) in ((7, 3), (12, 24)) and d.weekday() < 4)
+    return 14 if half else 17
+
+
 def prices(tickers, start='2026-06-25'):
     """Daily dividend-adjusted closes. Every requested vehicle must come back with a usable history —
     a silently missing ticker would leave the fund under-invested and the NAV quietly wrong."""
@@ -71,7 +79,7 @@ def prices(tickers, start='2026-06-25'):
     # 07:00 New York, but GitHub starts it hours late, inside the session — so every published NAV
     # ended on an intraday print labelled as a close. Price only completed sessions.
     now = pd.Timestamp.now(tz='America/New_York')
-    if len(px) and px.index[-1].date() >= now.date() and now.hour < 17:
+    if len(px) and px.index[-1].date() >= now.date() and now.hour < settled_hour(now.date()):
         px = px.iloc[:-1]
     missing = [t for t in want if t not in px.columns or px[t].notna().sum() < 20]
     if missing:

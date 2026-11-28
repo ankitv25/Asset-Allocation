@@ -285,13 +285,21 @@ def decision_log():
 
 
 # ---------------------------------------------------------------------------------------- market
+def settled_hour(d):
+    """New York hour after which session d's close is final: 17:00, or 14:00 on NYSE half days
+    (the day after Thanksgiving, and 3 Jul / 24 Dec when they fall Monday to Thursday)."""
+    half = (d.month == 11 and d.weekday() == 4 and 22 <= d.day - 1 <= 28) or \
+           ((d.month, d.day) in ((7, 3), (12, 24)) and d.weekday() < 4)
+    return 14 if half else 17
+
+
 def closes(tickers, start):
-    """Completed daily closes. Before 17:00 New York the day's in-progress bar is dropped, as in fund_nav."""
+    """Completed daily closes. Until the session settles (17:00 New York, 14:00 on half days) the day's bar is dropped, as in fund_nav."""
     import yfinance as yf
     px = yf.download(sorted(set(tickers)), start=start, auto_adjust=True, progress=False)['Close']
     px = px.dropna(how='all').ffill()
     now = pd.Timestamp.now(tz='America/New_York')
-    if len(px) and px.index[-1].date() >= now.date() and now.hour < 17:
+    if len(px) and px.index[-1].date() >= now.date() and now.hour < settled_hour(now.date()):
         px = px.iloc[:-1]
     missing = [t for t in set(tickers) if t not in px.columns or px[t].notna().sum() < 20]
     if missing:
