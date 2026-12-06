@@ -73,7 +73,8 @@ def prices(tickers, start='2026-06-25'):
     a silently missing ticker would leave the fund under-invested and the NAV quietly wrong."""
     import yfinance as yf
     want = sorted(set(tickers))
-    px = yf.download(want, start=start, auto_adjust=True, progress=False)['Close']
+    twins = sorted({u for t in want for u in IMPL.get(TICKER_SLEEVE.get(t), [])} - set(want))
+    px = yf.download(want + twins, start=start, auto_adjust=True, progress=False)['Close']
     px = px.dropna(how='all').ffill()
     # Before the close Yahoo returns today's bar at the live price. The scheduled run is meant to go at
     # 07:00 New York, but GitHub starts it hours late, inside the session — so every published NAV
@@ -84,6 +85,35 @@ def prices(tickers, start='2026-06-25'):
     missing = [t for t in want if t not in px.columns or px[t].notna().sum() < 20]
     if missing:
         raise SystemExit(f'price feed incomplete for {missing} — refusing to compute a NAV on partial data')
+    return repair_distributions(px, want)
+
+
+GAP = 0.10
+
+
+def repair_distributions(px, want):
+    """Yahoo's adjusted close can lag an ex-distribution date by days: on 3 Dec 2026 PDBC went ex on a
+    year-end distribution, the feed recorded no dividend, and the fund showed a 25% one-day loss while
+    DBC fell 0.8%. A vehicle whose day differs from its sleeve twin's by more than GAP takes the twin's
+    return that day. Once the feed records the distribution the gap closes and nothing is repaired."""
+    r = px.pct_change(fill_method=None)
+    log = []
+    for t in want:
+        sibs = [u for u in IMPL.get(TICKER_SLEEVE.get(t), []) if u != t and u in px.columns]
+        if not sibs:
+            continue
+        twin = r[sibs].mean(axis=1)
+        bad = (r[t] - twin).abs() > GAP
+        for d in r.index[bad.fillna(False)]:
+            log.append(dict(date=str(d.date()), ticker=t, feed=round(float(r.at[d, t]), 4),
+                            twin=sibs, used=round(float(twin.at[d]), 4)))
+            r.at[d, t] = twin.at[d]
+        if bad.any():
+            first = px[t].first_valid_index()
+            px[t] = px.at[first, t] * (1 + r[t].loc[first:].fillna(0.0)).cumprod()
+    json.dump(log, open(os.path.join(OUT, 'price_repairs.json'), 'w'), indent=1)
+    for e in log:
+        print(f"  price repair {e['date']} {e['ticker']}: feed {e['feed']:+.2%}, twin {'/'.join(e['twin'])} {e['used']:+.2%} used")
     return px[want]
 
 

@@ -90,7 +90,7 @@ re-checks that every day's target weights sum to 1. That is not theoretical: the
 dropped SPLG, which left Alpha 17% in cash and understated both its return and its volatility. **SPLG
 must not be reintroduced** — ITOT and SCHX are the substitutes in the US equity split. The whole series
 is recomputed from inception every run, so a bad print cannot persist once the source is fixed. A 15bp
-annual fee is charged daily and 10bp per side whenever a fund deals. It prices **completed sessions only**: before 17:00 New York (14:00 on NYSE half days) the day's in-progress bar is dropped, because GitHub often starts the scheduled run hours late, inside the session. `factor_attrib.py` and `style_box.py` re-download their cached prices whenever the cache stops short of the last NAV date.
+annual fee is charged daily and 10bp per side whenever a fund deals. It prices **completed sessions only**: before 17:00 New York (14:00 on NYSE half days) the day's in-progress bar is dropped, because GitHub often starts the scheduled run hours late, inside the session. Yahoo's adjusted close can miss an ex-distribution date (PDBC, 3 Dec 2026): a vehicle whose day differs from its sleeve twin's by more than 10 points takes the twin's return that day, and every such repair is written to `validation/fund_nav/price_repairs.json` and printed in the run log. `factor_attrib.py` and `style_box.py` re-download their cached prices whenever the cache stops short of the last NAV date.
 
 **Dealing rules.** Certain / Endowment / SAA hold policy weights and deal only when a holding drifts
 1pp from target. DAA / Alpha re-read the five engines at each month end, same 1pp band on execution.
