@@ -95,7 +95,10 @@ def repair_distributions(px, want):
     """Yahoo's adjusted close can lag an ex-distribution date by days: on 3 Dec 2026 PDBC went ex on a
     year-end distribution, the feed recorded no dividend, and the fund showed a 25% one-day loss while
     DBC fell 0.8%. A vehicle whose day differs from its sleeve twin's by more than GAP takes the twin's
-    return that day. Once the feed records the distribution the gap closes and nothing is repaired."""
+    return that day. Once the feed records the distribution the gap closes and nothing is repaired.
+    Only the vehicle that made the larger move is repaired: a bad print in a twin must never overwrite a
+    correct holding (DBC goes ex around 21 Dec). The log is append-only, so a repair stays on record after
+    the feed is fixed."""
     r = px.pct_change(fill_method=None)
     log = []
     for t in want:
@@ -103,7 +106,7 @@ def repair_distributions(px, want):
         if not sibs:
             continue
         twin = r[sibs].mean(axis=1)
-        bad = (r[t] - twin).abs() > GAP
+        bad = ((r[t] - twin).abs() > GAP) & (r[t].abs() > twin.abs())
         for d in r.index[bad.fillna(False)]:
             log.append(dict(date=str(d.date()), ticker=t, feed=round(float(r.at[d, t]), 4),
                             twin=sibs, used=round(float(twin.at[d]), 4)))
@@ -111,7 +114,16 @@ def repair_distributions(px, want):
         if bad.any():
             first = px[t].first_valid_index()
             px[t] = px.at[first, t] * (1 + r[t].loc[first:].fillna(0.0)).cumprod()
-    json.dump(log, open(os.path.join(OUT, 'price_repairs.json'), 'w'), indent=1)
+    path = os.path.join(OUT, 'price_repairs.json')
+    seen = {(e['date'], e['ticker']): e for e in (json.load(open(path)) if os.path.exists(path) else [])}
+    now = {(e['date'], e['ticker']) for e in log}
+    for k, e in seen.items():
+        if k not in now:
+            e.setdefault('feed_corrected', str(pd.Timestamp.now(tz='America/New_York').date()))
+    for e in log:
+        k = (e['date'], e['ticker'])
+        seen[k] = {key: v for key, v in {**seen.get(k, {}), **e}.items() if key != 'feed_corrected'}
+    json.dump(sorted(seen.values(), key=lambda e: (e['date'], e['ticker'])), open(path, 'w'), indent=1)
     for e in log:
         print(f"  price repair {e['date']} {e['ticker']}: feed {e['feed']:+.2%}, twin {'/'.join(e['twin'])} {e['used']:+.2%} used")
     return px[want]
