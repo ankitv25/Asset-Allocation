@@ -85,7 +85,7 @@ def prices(tickers, start='2026-06-25'):
     missing = [t for t in want if t not in px.columns or px[t].notna().sum() < 20]
     if missing:
         raise SystemExit(f'price feed incomplete for {missing} — refusing to compute a NAV on partial data')
-    return repair_distributions(px, want)
+    return apply_known_distributions(repair_distributions(px, want))
 
 
 GAP = 0.10
@@ -128,6 +128,48 @@ def repair_distributions(px, want):
         print(f"  price repair {e['date']} {e['ticker']}: feed {e['feed']:+.2%}, twin {'/'.join(e['twin'])} {e['used']:+.2%} used")
     return px[want]
 
+
+KNOWN_DISTRIBUTIONS = os.path.join(OUT, 'distributions.json')
+
+
+def apply_known_distributions(px):
+    """Issuer-confirmed distributions the feed has not credited. The twin guard only catches gaps above
+    GAP, and a sleeve with one vehicle has no twin: VWO (ex 18 Dec 2026, $1.0648, ~2%) and GII (ex 17 Dec,
+    $1.41) went ex without the feed adjusting either, understating every fund that held them. Each entry is
+    applied only while the adjusted price still shows the raw-price move on its ex-date, so it switches
+    itself off once the feed records the distribution. Applied entries are written to
+    distribution_overrides.json and printed in the run log."""
+    if not os.path.exists(KNOWN_DISTRIBUTIONS):
+        return px
+    known = [e for e in json.load(open(KNOWN_DISTRIBUTIONS)) if e['ticker'] in px.columns]
+    if not known:
+        return px
+    import yfinance as yf
+    tick = sorted({e['ticker'] for e in known})
+    raw = yf.download(tick, start=str(px.index[0].date()), auto_adjust=False, progress=False)['Close']
+    if isinstance(raw, pd.Series):
+        raw = raw.to_frame(tick[0])
+    r = px.pct_change(fill_method=None)
+    applied = []
+    for e in known:
+        t, d = e['ticker'], pd.Timestamp(e['ex_date'])
+        if d not in r.index or t not in raw.columns or d not in raw.index:
+            continue
+        prev = raw[t].loc[:d].dropna()
+        if len(prev) < 2:
+            continue
+        yld = e['amount'] / prev.iloc[-2]
+        r_raw = prev.iloc[-1] / prev.iloc[-2] - 1
+        if r.at[d, t] - r_raw >= yld / 2:      # the feed already credits it
+            continue
+        applied.append(dict(e, feed=round(float(r.at[d, t]), 4), used=round(float(r_raw + yld), 4)))
+        r.at[d, t] = r_raw + yld
+        first = px[t].first_valid_index()
+        px[t] = px.at[first, t] * (1 + r[t].loc[first:].fillna(0.0)).cumprod()
+    json.dump(applied, open(os.path.join(OUT, 'distribution_overrides.json'), 'w'), indent=1)
+    for e in applied:
+        print(f"  distribution {e['ex_date']} {e['ticker']} ${e['amount']}: feed {e['feed']:+.2%}, credited {e['used']:+.2%}")
+    return px
 
 def build_books():
     """The five books, plus the monthly target weights for the two actively run funds."""
